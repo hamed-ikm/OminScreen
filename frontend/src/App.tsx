@@ -89,7 +89,7 @@ const MODEL_META: Record<ModelType, ModelMeta> = {
     metricsStrip: 'AUC-ROC: 0.777 [0.672–0.875] · F1: 0.657 · Bal. Acc: 0.697 · p = 0.001',
     probabilityTitle: 'Anticancer Activity Probability',
     csvFilename: 'OmniScreen_Anticancer_Results.csv',
-    supportsDocking: false,
+    supportsDocking: true,
   },
 };
 
@@ -142,6 +142,7 @@ export default function App() {
   const [sharedSessionRows, setSharedSessionRows] = useState<any[] | null>(null);
   const [toastNotice, setToastNotice] = useState<string>('');
   const [dockingCandidate, setDockingCandidate] = useState<string>('');
+  const [dockingMode, setDockingMode] = useState<ModelType>('antibiotic');
   const [historyData, setHistoryData] = useState<any[] | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
@@ -410,12 +411,14 @@ export default function App() {
     row => String(row.Model_Type || 'antibiotic').toLowerCase() === 'antibiotic'
   );
 
+  const anticancerHistoryCandidates = (historyData || []).filter(
+    row => String(row.Model_Type || 'antibiotic').toLowerCase() === 'anticancer'
+  );
+
   const historyCounts = {
     all: (historyData || []).length,
     antibiotic: antibioticHistoryCandidates.length,
-    anticancer: (historyData || []).filter(
-      row => String(row.Model_Type || 'antibiotic').toLowerCase() === 'anticancer'
-    ).length,
+    anticancer: anticancerHistoryCandidates.length,
   };
 
   return (
@@ -432,7 +435,10 @@ export default function App() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <button
             onClick={() => {
-              if (!showDocking) fetchHistory();
+              if (!showDocking) {
+                fetchHistory();
+                setDockingMode(activeModel);
+              }
               setShowDocking(!showDocking);
               setShowHistory(false);
             }}
@@ -445,10 +451,10 @@ export default function App() {
               border: showDocking ? '1px solid var(--accent)' : '1px solid transparent',
               cursor: 'pointer',
             }}
-            title="Bacterial target docking for Antibiotic candidates"
+            title={activeModel === 'anticancer' ? 'Docking Studio — EGFR, PI3Kα/mTOR, TOP-2, BCL-2' : 'Docking Studio — DNA Gyrase B, PBP2a, DHFR'}
           >
             <Compass size={19} color={showDocking ? 'var(--accent)' : '#64748b'} />
-            {showDocking ? 'Close Docking' : 'Docking Studio'}
+            {showDocking ? 'Close Docking' : `${activeModel === 'anticancer' ? 'Anticancer' : 'Antibiotic'} Docking`}
           </button>
 
           <button
@@ -858,6 +864,7 @@ export default function App() {
                       {currentMeta.supportsDocking && result.predicted_probability >= 0.60 && (
                         <button
                           onClick={() => {
+                            setDockingMode(activeModel);
                             setDockingCandidate(smiles);
                             setShowDocking(true);
                             setShowHistory(false);
@@ -876,13 +883,8 @@ export default function App() {
                             width: '100%',
                           }}
                         >
-                          <Compass size={16} /> Test Pose in Docking Studio ➔
+                          <Compass size={16} /> Test Pose in {activeModel === 'anticancer' ? 'Anticancer' : 'Antibiotic'} Docking Studio ➔
                         </button>
-                      )}
-                      {!currentMeta.supportsDocking && (
-                        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textAlign: 'left', lineHeight: 1.45 }}>
-                          Note: Bacterial Docking Studio targets (Gyrase B, DHFR, PBP2a) apply to the Antibiotic Model only.
-                        </div>
                       )}
                     </div>
                   </div>
@@ -956,7 +958,11 @@ export default function App() {
                   data={batchResults}
                   title={`${currentMeta.label} — Batch Screening Results`}
                   filename={currentMeta.csvFilename}
-                  onDock={currentMeta.supportsDocking ? (smi) => { setDockingCandidate(smi); setShowDocking(true); } : undefined}
+                  onDock={(smi, mt) => {
+                    setDockingMode(mt || activeModel);
+                    setDockingCandidate(smi);
+                    setShowDocking(true);
+                  }}
                 />
                 <Batch3DPlots
                   data={batchResults}
@@ -970,8 +976,10 @@ export default function App() {
 
       {showDocking && (
         <DockingStudio
-          initialSmiles={dockingCandidate || smilesByModel.antibiotic}
-          historyCandidates={antibioticHistoryCandidates}
+          key={dockingMode}
+          mode={dockingMode}
+          initialSmiles={dockingCandidate || smilesByModel[dockingMode]}
+          historyCandidates={dockingMode === 'anticancer' ? anticancerHistoryCandidates : antibioticHistoryCandidates}
           onClose={() => setShowDocking(false)}
         />
       )}
@@ -1101,7 +1109,11 @@ export default function App() {
             }
             onClearAll={sharedSessionRows ? undefined : handleClearHistory}
             onDeleteRow={sharedSessionRows ? undefined : handleDeleteHistoryRow}
-            onDock={(smi) => { setDockingCandidate(smi); setShowDocking(true); }}
+            onDock={(smi, mt) => {
+              setDockingMode(mt || 'antibiotic');
+              setDockingCandidate(smi);
+              setShowDocking(true);
+            }}
             onShare={() => setShowShareModal(true)}
             onImport={() => setShowShareModal(true)}
           />

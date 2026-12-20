@@ -442,8 +442,8 @@ class DockingRequest(BaseModel):
 
 
 @app.get("/docking/targets")
-def get_docking_targets():
-    return {"targets": docking.get_targets_list()}
+def get_docking_targets(category: Optional[str] = Query(None)):
+    return {"targets": docking.get_targets_list(category=category)}
 
 
 @app.post("/docking/simulate")

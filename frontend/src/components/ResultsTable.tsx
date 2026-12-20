@@ -16,7 +16,7 @@ export function ResultsTable({
   filename?: string,
   onClearAll?: () => void,
   onDeleteRow?: (id: string) => void,
-  onDock?: (smiles: string) => void,
+  onDock?: (smiles: string, modelType?: 'antibiotic' | 'anticancer') => void,
   onShare?: () => void,
   onImport?: () => void
 }) {
@@ -34,10 +34,7 @@ export function ResultsTable({
   // Original keys are everything else, exclude 'id' from generic display
   const originalKeys = allKeys.filter(k => !metricKeys.includes(k) && k !== 'id' && !chemKeys.includes(k));
   const hasModelType = data.some(r => Boolean(r.Model_Type));
-  const canDockRow = (row: any) => {
-    const modelType = String(row.Model_Type || 'antibiotic').toLowerCase();
-    return modelType === 'antibiotic' && (row.Prediction_Probability ?? 0) >= 0.6;
-  };
+  const canDockRow = (row: any) => (row.Prediction_Probability ?? 0) >= 0.6;
 
   const downloadCSV = () => {
     // Generate CSV string
@@ -190,10 +187,13 @@ export function ResultsTable({
                   <td style={{ padding: '12px 15px', textAlign: 'center' }}>
                     {canDockRow(row) ? (
                       <button
-                        onClick={() => onDock(row.SMILES || row.smiles || '')}
+                        onClick={() => {
+                          const mt = String(row.Model_Type || 'antibiotic').toLowerCase() === 'anticancer' ? 'anticancer' : 'antibiotic';
+                          onDock(row.SMILES || row.smiles || '', mt);
+                        }}
                         className="glow-btn"
                         style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 14px', fontSize: '0.8rem' }}
-                        title="Test in Bacterial Docking Studio"
+                        title={String(row.Model_Type || 'antibiotic').toLowerCase() === 'anticancer' ? 'Test in Anticancer Docking Studio' : 'Test in Antibiotic Docking Studio'}
                       >
                         <Compass size={14} /> Dock
                       </button>

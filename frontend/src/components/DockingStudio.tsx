@@ -12,7 +12,7 @@ import {
   Layers,
   Flame,
 } from 'lucide-react';
-import { HIGH_CONFIDENCE_CANDIDATES } from '../lib/candidatePresets';
+import { HIGH_CONFIDENCE_CANDIDATES, ANTICANCER_CANDIDATES } from '../lib/candidatePresets';
 
 interface TargetInfo {
   id: string;
@@ -61,12 +61,13 @@ interface CandidateLead {
 }
 
 interface DockingStudioProps {
+  mode?: 'antibiotic' | 'anticancer';
   initialSmiles?: string;
   historyCandidates?: any[];
   onClose?: () => void;
 }
 
-const DEFAULT_TARGETS: TargetInfo[] = [
+const ANTIBIOTIC_TARGETS: TargetInfo[] = [
   {
     id: 'gyrase',
     name: 'Bacterial DNA Gyrase B',
@@ -102,6 +103,57 @@ const DEFAULT_TARGETS: TargetInfo[] = [
     pocket_residues: [27, 28, 31, 32, 50, 54, 94],
     key_residues: 'Asp27 (Substrate Anchor), Phe31, Ile50, Leu54',
     reference_affinity: -8.9,
+  },
+];
+
+const ANTICANCER_TARGETS: TargetInfo[] = [
+  {
+    id: 'egfr',
+    name: 'EGFR (Epidermal Growth Factor Receptor)',
+    pdb_id: '1M17',
+    organism: 'Homo sapiens',
+    classification: 'Receptor Tyrosine Kinase (ATP Pocket)',
+    description: 'The classic, most widely benchmarked kinase target in oncology (lung, colorectal, breast cancers). Its well-defined, druggable ATP-binding pocket makes it ideal for screening diverse small molecules and testing for off-target kinase inhibition.',
+    pocket_center: [22.01, 0.25, 52.79],
+    pocket_residues: [694, 719, 766, 767, 769, 770, 772, 831],
+    key_residues: 'Met769 (Hinge), Asp831 (DFG Motif), Pro770, Gln767, Gly772',
+    reference_affinity: -9.1,
+  },
+  {
+    id: 'pi3k',
+    name: 'PI3Kα / mTOR (PI3Kα Catalytic Subunit)',
+    pdb_id: '4JPS',
+    organism: 'Homo sapiens',
+    classification: 'Lipid Kinase / Survival & Metabolic Hub',
+    description: 'Central metabolic and survival hub in cancer that directly overlaps with the known mechanisms of several top repurposing classes including antidiabetics, NSAIDs, and cardiac drugs.',
+    pocket_center: [-1.32, -9.51, 16.95],
+    pocket_residues: [780, 800, 802, 848, 849, 851, 854, 859],
+    key_residues: 'Val851 (Hinge), Lys802 (Catalytic), Ser854, Gln859, Ile800',
+    reference_affinity: -8.9,
+  },
+  {
+    id: 'top2',
+    name: 'Topoisomerase II (TOP-2)',
+    pdb_id: '1ZXM',
+    organism: 'Homo sapiens',
+    classification: 'DNA Replication & Chromosome Segregation',
+    description: 'Overexpressed in rapidly dividing malignant cells to manage DNA replication and chromosome segregation. One of the most frequent targets in repurposing screens (planar molecules, antiparasitics, and antibiotics) because blocking it directly induces DNA damage and cell death.',
+    pocket_center: [36.50, -0.17, 37.84],
+    pocket_residues: [91, 120, 148, 149, 162, 165, 166, 168],
+    key_residues: 'Tyr165, Ser149, Ser148, Arg162, Lys168',
+    reference_affinity: -8.7,
+  },
+  {
+    id: 'bcl2',
+    name: 'BCL-2 (Apoptosis Regulator)',
+    pdb_id: '6O0K',
+    organism: 'Homo sapiens',
+    classification: 'BH3-Binding Groove (Apoptosis Control)',
+    description: 'Directly controls whether cancer cells die. Docking against its hydrophobic BH3-binding groove identifies candidates capable of re-activating programmed cell death in treatment-resistant tumors.',
+    pocket_center: [-15.32, 2.21, -9.59],
+    pocket_residues: [100, 103, 107, 143, 144, 145, 148, 198],
+    key_residues: 'Asp103, Gly145, Ala100, Val148, Trp144',
+    reference_affinity: -9.0,
   },
 ];
 
@@ -221,11 +273,17 @@ function generateFallbackDockingResult(target: TargetInfo, smiles: string): Dock
   };
 }
 
-export function DockingStudio({ initialSmiles, historyCandidates = [], onClose }: DockingStudioProps) {
-  const [targets] = useState<TargetInfo[]>(DEFAULT_TARGETS);
-  const [selectedTargetId, setSelectedTargetId] = useState<string>('gyrase');
+export function DockingStudio({ mode = 'antibiotic', initialSmiles, historyCandidates = [], onClose }: DockingStudioProps) {
+  const isAnticancer = mode === 'anticancer';
+  const targets = isAnticancer ? ANTICANCER_TARGETS : ANTIBIOTIC_TARGETS;
+  const defaultTargetId = isAnticancer ? 'egfr' : 'gyrase';
+  const defaultSmilesFallback = isAnticancer
+    ? 'CC1=C(C=C(C=C1)NC(=O)C2=CC=C(C=C2)CN3CCN(CC3)C)NC4=NC=CC(=N4)C5=CN=CC=C5'
+    : 'CC1(C)SC2C(NC(=O)Cc3ccccc3)C(=O)N2C1C(=O)O';
+
+  const [selectedTargetId, setSelectedTargetId] = useState<string>(defaultTargetId);
   const [activeSmiles, setActiveSmiles] = useState<string>(
-    initialSmiles || historyCandidates?.[0]?.SMILES || historyCandidates?.[0]?.smiles || 'CC1(C)SC2C(NC(=O)Cc3ccccc3)C(=O)N2C1C(=O)O'
+    initialSmiles || historyCandidates?.[0]?.SMILES || historyCandidates?.[0]?.smiles || defaultSmilesFallback
   );
   const [customSmilesInput, setCustomSmilesInput] = useState<string>('');
 
@@ -257,14 +315,22 @@ export function DockingStudio({ initialSmiles, historyCandidates = [], onClose }
     const list: CandidateLead[] = [];
     const seen = new Set<string>();
 
-    // Curate High-Confidence Leads: include preset benchmarks + history leads
-    const presetLeads: CandidateLead[] = HIGH_CONFIDENCE_CANDIDATES.map(c => ({
-      smiles: c.smiles,
-      score: c.predicted_probability,
-      confidence: c.scientific_confidence,
-      lipinski: c.is_druglike ? 'Yes' : 'No',
-      source: c.name,
-    }));
+    // Curate High-Confidence Leads: include preset benchmarks + history leads for the active mode
+    const presetLeads: CandidateLead[] = isAnticancer
+      ? ANTICANCER_CANDIDATES.map(c => ({
+          smiles: c.smiles,
+          score: c.predicted_probability,
+          confidence: c.scientific_confidence,
+          lipinski: c.is_druglike ? 'Yes' : 'No',
+          source: c.name,
+        }))
+      : HIGH_CONFIDENCE_CANDIDATES.map(c => ({
+          smiles: c.smiles,
+          score: c.predicted_probability,
+          confidence: c.scientific_confidence,
+          lipinski: c.is_druglike ? 'Yes' : 'No',
+          source: c.name,
+        }));
 
     (historyCandidates || []).forEach(row => {
       const smi = String(row.SMILES || row.smiles || '').trim();
@@ -285,7 +351,7 @@ export function DockingStudio({ initialSmiles, historyCandidates = [], onClose }
       }
     });
     return list;
-  }, [historyCandidates]);
+  }, [historyCandidates, isAnticancer]);
 
   // Robust 3Dmol viewer getter/initializer
   const ensureViewer = () => {
@@ -619,7 +685,7 @@ export function DockingStudio({ initialSmiles, historyCandidates = [], onClose }
     viewer.spin(nextSpin);
   };
 
-  // Mount effect: safely wait for 3Dmol script to initialize viewer and load gyrase
+  // Mount effect: safely wait for 3Dmol script to initialize viewer and load default target
   useEffect(() => {
     let checkTimer: number;
     let attempts = 0;
@@ -628,7 +694,8 @@ export function DockingStudio({ initialSmiles, historyCandidates = [], onClose }
       attempts++;
       const v = ensureViewer();
       if (v) {
-        handleRunDocking('gyrase', activeSmiles);
+        setSelectedTargetId(defaultTargetId);
+        handleRunDocking(defaultTargetId, activeSmiles);
       } else if (attempts < 30) {
         checkTimer = window.setTimeout(tryInit, 100);
       }
@@ -641,7 +708,7 @@ export function DockingStudio({ initialSmiles, historyCandidates = [], onClose }
       if (animationTimerRef.current) clearInterval(animationTimerRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [mode]);
 
   // ResizeObserver to ensure WebGL canvas always resizes properly
   useEffect(() => {
@@ -680,10 +747,12 @@ export function DockingStudio({ initialSmiles, historyCandidates = [], onClose }
             <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>AutoDock MMFF94 Trajectory Engine</span>
           </div>
           <h2 style={{ margin: '8px 0 4px', fontSize: '1.75rem', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Compass size={28} color="var(--accent)" /> Molecular Docking Studio
+            <Compass size={28} color="var(--accent)" /> {isAnticancer ? 'Anticancer Docking Studio' : 'Antibiotic Docking Studio'}
           </h2>
           <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            Observe real-time spatial ingress, pocket adaptation, and binding thermodynamics for high-prediction leads.
+            {isAnticancer
+              ? 'Dock anticancer repurposing candidates into EGFR, PI3Kα / mTOR, Topoisomerase II (TOP-2), and BCL-2 binding pockets.'
+              : 'Observe real-time spatial ingress, pocket adaptation, and binding thermodynamics across bacterial targets.'}
           </p>
         </div>
 
