@@ -60,7 +60,7 @@ export default function Hero({ onTryNow }: HeroProps) {
         >
            <div className="flex items-center gap-2 bg-white/80 backdrop-blur-md border border-white/60 px-4 py-2 rounded-full shadow-lg shadow-blue-900/5">
              <Crosshair className="w-4 h-4 text-[#0033A0]" />
-             <span className="font-mono text-xs font-bold text-slate-800 tracking-tight">0.978 AUC-ROC Accuracy</span>
+             <span className="font-mono text-xs font-bold text-slate-800 tracking-tight">2 Drug Repurposing Models · 0.978 &amp; 0.777 AUC-ROC</span>
            </div>
         </motion.div>
 

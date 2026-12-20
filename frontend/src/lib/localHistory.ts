@@ -3,6 +3,8 @@
 // This mirrors the shape of the Supabase screening_history rows so the UI
 // can switch between local and remote storage without changes.
 
+export type ModelType = 'antibiotic' | 'anticancer';
+
 export interface HistoryRow {
   id: string;
   smiles: string;
@@ -10,6 +12,7 @@ export interface HistoryRow {
   confidence_score: number;
   drug_likeness_pass: string;
   created_at: string;
+  model_type?: ModelType;
   molecular_weight?: number;
   logp?: number;
   tpsa?: number;
@@ -40,6 +43,7 @@ export const addHistoryRow = (
   molecularWeight?: number,
   logp?: number,
   tpsa?: number,
+  modelType: ModelType = 'antibiotic',
 ) => {
   const row: HistoryRow = {
     id: (crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`),
@@ -48,6 +52,7 @@ export const addHistoryRow = (
     confidence_score: confidenceScore,
     drug_likeness_pass: drugLikenessPass,
     created_at: new Date().toISOString(),
+    model_type: modelType,
     molecular_weight: molecularWeight,
     logp,
     tpsa,
@@ -62,6 +67,7 @@ export const addHistoryRows = (
     predictionProbability: number;
     confidenceScore: number;
     drugLikenessPass: string;
+    modelType?: ModelType;
     molecularWeight?: number;
     logp?: number;
     tpsa?: number;
@@ -69,12 +75,15 @@ export const addHistoryRows = (
 ) => {
   const now = new Date().toISOString();
   const existing = readRows();
-  const existingSmiles = new Set(existing.map(r => r.smiles));
+  // Deduplicate by (model_type, smiles) so the same compound can be screened in both models!
+  const existingKeys = new Set(existing.map(r => `${r.model_type || 'antibiotic'}::${r.smiles}`));
 
   const newRows: HistoryRow[] = [];
   for (const r of rowsToAdd) {
-    if (!r.smiles || existingSmiles.has(r.smiles)) continue;
-    existingSmiles.add(r.smiles);
+    const modelType: ModelType = r.modelType === 'anticancer' ? 'anticancer' : 'antibiotic';
+    const key = `${modelType}::${r.smiles}`;
+    if (!r.smiles || existingKeys.has(key)) continue;
+    existingKeys.add(key);
     newRows.push({
       id: (crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`),
       smiles: r.smiles,
@@ -82,6 +91,7 @@ export const addHistoryRows = (
       confidence_score: r.confidenceScore,
       drug_likeness_pass: r.drugLikenessPass,
       created_at: now,
+      model_type: modelType,
       molecular_weight: r.molecularWeight,
       logp: r.logp,
       tpsa: r.tpsa,
@@ -107,6 +117,7 @@ interface MinifiedRow {
   c: number;
   l: string;
   d?: string;
+  k?: string;
   m?: number;
   o?: number;
   t?: number;
@@ -210,6 +221,7 @@ export async function encodeHistoryToShare(rows: HistoryRow[]): Promise<string> 
     c: Math.round((r.confidence_score ?? 0) * 1000) / 1000,
     l: r.drug_likeness_pass || 'Yes',
     d: r.created_at,
+    k: r.model_type || 'antibiotic',
     m: r.molecular_weight,
     o: r.logp,
     t: r.tpsa,
@@ -228,6 +240,8 @@ export async function decodeHistoryFromShare(token: string): Promise<HistoryRow[
     const conf = Number(item.c ?? item.confidence_score ?? item.Scientific_Confidence ?? 0);
     const pass = String(item.l ?? item.drug_likeness_pass ?? item.Drug_Likeness_Pass ?? 'Yes');
     const date = item.d ?? item.created_at ?? item.Date ?? new Date().toISOString();
+    const rawModel = String(item.k ?? item.model_type ?? item.Model_Type ?? 'antibiotic').toLowerCase();
+    const model_type: ModelType = rawModel === 'anticancer' ? 'anticancer' : 'antibiotic';
     const mw = item.m !== undefined ? Number(item.m) : item.molecular_weight !== undefined ? Number(item.molecular_weight) : undefined;
     const logp = item.o !== undefined ? Number(item.o) : item.logp !== undefined ? Number(item.logp) : undefined;
     const tpsa = item.t !== undefined ? Number(item.t) : item.tpsa !== undefined ? Number(item.tpsa) : undefined;
@@ -239,6 +253,7 @@ export async function decodeHistoryFromShare(token: string): Promise<HistoryRow[
       confidence_score: conf,
       drug_likeness_pass: pass,
       created_at: date,
+      model_type,
       molecular_weight: mw,
       logp,
       tpsa,

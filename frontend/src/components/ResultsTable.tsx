@@ -26,13 +26,18 @@ export function ResultsTable({
   const allKeys = Object.keys(data[0]);
   
   // Custom headers that we added, we want them nicely formatted
-  const metricKeys = ['Prediction_Probability', 'Scientific_Confidence', 'Drug_Likeness_Pass'];
+  const metricKeys = ['Model_Type', 'Prediction_Probability', 'Scientific_Confidence', 'Drug_Likeness_Pass'];
 
   // Physicochemical properties used by the 3D plots — kept out of the table view, exported to CSV
   const chemKeys = ['Molecular_Weight', 'LogP', 'HBD', 'HBA', 'TPSA'];
 
   // Original keys are everything else, exclude 'id' from generic display
   const originalKeys = allKeys.filter(k => !metricKeys.includes(k) && k !== 'id' && !chemKeys.includes(k));
+  const hasModelType = data.some(r => Boolean(r.Model_Type));
+  const canDockRow = (row: any) => {
+    const modelType = String(row.Model_Type || 'antibiotic').toLowerCase();
+    return modelType === 'antibiotic' && (row.Prediction_Probability ?? 0) >= 0.6;
+  };
 
   const downloadCSV = () => {
     // Generate CSV string
@@ -113,6 +118,9 @@ export function ResultsTable({
               {originalKeys.map(k => (
                 <th key={k} style={{ padding: '15px', color: 'var(--text-muted)', fontWeight: 500 }}>{k}</th>
               ))}
+              {hasModelType && (
+                <th style={{ padding: '15px', color: 'var(--accent)', fontWeight: 600 }}>Model</th>
+              )}
               <th style={{ padding: '15px', color: 'var(--accent)', fontWeight: 600 }}>Probability</th>
               <th style={{ padding: '15px', color: 'var(--accent)', fontWeight: 600 }}>Confidence</th>
               <th style={{ padding: '15px', color: 'var(--accent)', fontWeight: 600 }}>Lipinski</th>
@@ -126,6 +134,35 @@ export function ResultsTable({
                 {originalKeys.map(k => (
                   <td key={k} style={{ padding: '12px 15px', fontSize: '0.9rem' }}>{row[k]}</td>
                 ))}
+                {hasModelType && (
+                  <td style={{ padding: '12px 15px', fontSize: '0.8rem' }}>
+                    {String(row.Model_Type || 'antibiotic').toLowerCase() === 'anticancer' ? (
+                      <span style={{
+                        display: 'inline-block',
+                        padding: '3px 9px',
+                        borderRadius: '999px',
+                        fontWeight: 600,
+                        background: 'rgba(15, 23, 42, 0.07)',
+                        color: 'var(--text-main)',
+                        border: '1px solid var(--border-light)',
+                      }}>
+                        Anticancer
+                      </span>
+                    ) : (
+                      <span style={{
+                        display: 'inline-block',
+                        padding: '3px 9px',
+                        borderRadius: '999px',
+                        fontWeight: 600,
+                        background: 'rgba(0, 51, 160, 0.08)',
+                        color: 'var(--accent)',
+                        border: '1px solid rgba(0, 51, 160, 0.2)',
+                      }}>
+                        Antibiotic
+                      </span>
+                    )}
+                  </td>
+                )}
                 
                 {/* Metric Columns */}
                 <td style={{ padding: '12px 15px', fontSize: '0.9rem', fontWeight: 'bold' }}>
@@ -151,12 +188,12 @@ export function ResultsTable({
                 )}
                 {onDock && (
                   <td style={{ padding: '12px 15px', textAlign: 'center' }}>
-                    {(row.Prediction_Probability ?? 0) >= 0.6 ? (
+                    {canDockRow(row) ? (
                       <button
                         onClick={() => onDock(row.SMILES || row.smiles || '')}
                         className="glow-btn"
                         style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 14px', fontSize: '0.8rem' }}
-                        title="Test in Docking Studio"
+                        title="Test in Bacterial Docking Studio"
                       >
                         <Compass size={14} /> Dock
                       </button>

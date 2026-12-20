@@ -235,3 +235,111 @@ export const HIGH_CONFIDENCE_CANDIDATES: CandidateCompound[] = [
     category: 'natural_product',
   },
 ];
+
+export interface AnticancerCandidate {
+  name: string;
+  smiles: string;
+  predicted_probability: number;
+  scientific_confidence: number;
+  is_druglike: boolean;
+  target_class: string;
+}
+
+export const ANTICANCER_CANDIDATES: AnticancerCandidate[] = [
+  {
+    name: 'GEFITINIB',
+    smiles: 'COC1=C(C=C2C(=C1)N=CN=C2NC3=CC(=C(C=C3)F)Cl)OCCCN4CCOCC4',
+    predicted_probability: 0.9372,
+    scientific_confidence: 0.9623,
+    is_druglike: true,
+    target_class: 'EGFR Kinase Inhibitor',
+  },
+  {
+    name: 'OSIMERTINIB',
+    smiles: 'CN1C=C(C2=CC=CC=C21)C3=NC(=NC=C3)NC4=C(C=C(C(=C4)NC(=O)C=C)N(C)CCN(C)C)OC',
+    predicted_probability: 0.9254,
+    scientific_confidence: 0.9552,
+    is_druglike: true,
+    target_class: 'EGFR T790M Inhibitor',
+  },
+  {
+    name: 'IMATINIB',
+    smiles: 'CC1=C(C=C(C=C1)NC(=O)C2=CC=C(C=C2)CN3CCN(CC3)C)NC4=NC=CC(=N4)C5=CN=CC=C5',
+    predicted_probability: 0.9137,
+    scientific_confidence: 0.9482,
+    is_druglike: true,
+    target_class: 'BCR-ABL Tyrosine Kinase Inhibitor',
+  },
+  {
+    name: 'DASATINIB',
+    smiles: 'CC1=C(C(=CC=C1)Cl)NC(=O)C2=CN=C(S2)NC3=NC(=NC(=C3)N4CCN(CC4)CCO)C',
+    predicted_probability: 0.8955,
+    scientific_confidence: 0.9373,
+    is_druglike: true,
+    target_class: 'Multi-Kinase (SRC/ABL) Inhibitor',
+  },
+  {
+    name: 'PAZOPANIB',
+    smiles: 'CC1=C(C=C(C=C1)NC2=NC=CC(=N2)N(C)C3=CC4=NN(C(=C4C=C3)C)C)S(=O)(=O)N',
+    predicted_probability: 0.8931,
+    scientific_confidence: 0.9359,
+    is_druglike: true,
+    target_class: 'VEGFR/PDGFR/c-KIT Inhibitor',
+  },
+  {
+    name: 'ERLOTINIB',
+    smiles: 'COCCOC1=C(C=C2C(=C1)C(=NC=N2)NC3=CC=CC(=C3)C#C)OCCOC',
+    predicted_probability: 0.8913,
+    scientific_confidence: 0.9348,
+    is_druglike: true,
+    target_class: 'EGFR Tyrosine Kinase Inhibitor',
+  },
+  {
+    name: 'SUNITINIB',
+    smiles: 'CCN(CC)CCNC(=O)C1=C(NC(=C1C)C=C2C3=C(C=CC(=C3)F)NC2=O)C',
+    predicted_probability: 0.8324,
+    scientific_confidence: 0.8994,
+    is_druglike: true,
+    target_class: 'Multi-Targeted RTK Inhibitor',
+  },
+  {
+    name: 'SORAFENIB',
+    smiles: 'CNC(=O)C1=NC=CC(=C1)OC2=CC=C(C=C2)NC(=O)NC3=CC(=C(C=C3)Cl)C(F)(F)F',
+    predicted_probability: 0.9180,
+    scientific_confidence: 0.5956,
+    is_druglike: false,
+    target_class: 'RAF/VEGFR Kinase Inhibitor',
+  },
+  {
+    name: 'LAPATINIB',
+    smiles: 'CS(=O)(=O)CCNCC1=CC=C(O1)C2=CC3=C(C=C2)N=CN=C3NC4=CC(=C(C=C4)OCC5=CC(=CC=C5)F)Cl',
+    predicted_probability: 0.9366,
+    scientific_confidence: 0.6034,
+    is_druglike: false,
+    target_class: 'HER2/EGFR Dual Inhibitor',
+  },
+  {
+    name: 'NILOTINIB',
+    smiles: 'CC1=C(C=C(C=C1)C(=O)NC2=CC(=C(C=C2)C(F)(F)F)N3C=C(N=C3)C)NC4=NC=CC(=N4)C5=CN=CC=C5',
+    predicted_probability: 0.9361,
+    scientific_confidence: 0.6032,
+    is_druglike: false,
+    target_class: 'BCR-ABL Kinase Inhibitor',
+  },
+  {
+    name: 'CRIZOTINIB',
+    smiles: 'CC(C1=C(C=CC(=C1Cl)F)Cl)OC2=C(N=CC(=C2)C3=CN(N=C3)C4CCNCC4)N',
+    predicted_probability: 0.9172,
+    scientific_confidence: 0.5952,
+    is_druglike: false,
+    target_class: 'ALK/ROS1/c-MET Inhibitor',
+  },
+  {
+    name: 'RUXOLITINIB',
+    smiles: 'C1CCC(C1)C(CC#N)N2C=C(C=N2)C3=C4C=CNC4=NC=N3',
+    predicted_probability: 0.6473,
+    scientific_confidence: 0.7884,
+    is_druglike: true,
+    target_class: 'JAK1/JAK2 Inhibitor',
+  },
+];

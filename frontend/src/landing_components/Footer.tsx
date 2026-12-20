@@ -10,7 +10,7 @@ export default function Footer() {
           <div className="lg:col-span-1">
             <h2 className="text-3xl font-black tracking-tight mb-6">OMNISCREEN</h2>
             <p className="text-slate-400 font-medium text-sm leading-relaxed mb-8 max-w-2xl">
-              Our platform integrates high-dimensional molecular descriptors with a multi-model ensemble architecture (Random Forest, XGBoost, and Logistic Regression). By utilizing Sequential Feature Selection (SFS), Omni Screen distills complex chemical data into actionable insights, significantly reducing the time and cost of traditional drug development.
+              OmniScreen develops specialized machine learning models for drug repurposing—currently featuring independent Antibiotic and Anticancer screening ensembles built from Random Forest, XGBoost, and Logistic Regression. By utilizing Sequential Feature Selection (SFS), OmniScreen distills complex chemical data into actionable insights, significantly reducing the time and cost of traditional drug development.
             </p>
           </div>
 

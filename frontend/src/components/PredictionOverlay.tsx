@@ -17,9 +17,11 @@ interface PredictionOverlayProps {
   compound?: string;
   /** True when screening a whole CSV batch */
   batch?: boolean;
+  /** Active screening model label */
+  modelLabel?: string;
 }
 
-export function PredictionOverlay({ onCancel, compound, batch }: PredictionOverlayProps) {
+export function PredictionOverlay({ onCancel, compound, batch, modelLabel }: PredictionOverlayProps) {
   const [step, setStep] = useState(0);
 
   useEffect(() => {
@@ -139,7 +141,7 @@ export function PredictionOverlay({ onCancel, compound, batch }: PredictionOverl
           {batch ? 'Screening your molecules' : 'Analyzing your compound'}
         </h3>
         <p style={{ margin: '0 0 18px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-          OmniScreen ensemble in progress…
+          {modelLabel ? `OmniScreen ${modelLabel} ensemble in progress…` : 'OmniScreen ensemble in progress…'}
         </p>
 
         {compound && (

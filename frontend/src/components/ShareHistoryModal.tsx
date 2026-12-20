@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Copy, Check, QrCode, Link as LinkIcon, Download, Upload, Share2, Smartphone, FileJson } from 'lucide-react';
-import { type HistoryRow, generateShareUrl, exportHistoryAsJson, decodeHistoryFromShare, addHistoryRows } from '../lib/localHistory';
+import { type HistoryRow, type ModelType, generateShareUrl, exportHistoryAsJson, decodeHistoryFromShare, addHistoryRows } from '../lib/localHistory';
 
 interface ShareHistoryModalProps {
   isOpen: boolean;
@@ -36,6 +36,7 @@ export function ShareHistoryModal({ isOpen, onClose, historyData, onImportSucces
       confidence_score: Number(r.Scientific_Confidence ?? r.confidence_score ?? 0),
       drug_likeness_pass: String(r.Drug_Likeness_Pass ?? r.drug_likeness_pass ?? 'Yes'),
       created_at: String(r.created_at || r.Date || new Date().toISOString()),
+      model_type: (String(r.Model_Type ?? r.model_type ?? 'antibiotic').toLowerCase() === 'anticancer' ? 'anticancer' : 'antibiotic') as ModelType,
       molecular_weight: r.Molecular_Weight !== undefined ? Number(r.Molecular_Weight) : r.molecular_weight,
       logp: r.LogP !== undefined ? Number(r.LogP) : r.logp,
       tpsa: r.TPSA !== undefined ? Number(r.TPSA) : r.tpsa,
